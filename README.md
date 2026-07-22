@@ -2,37 +2,59 @@
 
 MSBA 6441 – Causal Inference | Assignment 3
 
-Uses a natural experiment — an unplanned technical glitch that halted Google's sponsored search ads for 3 weeks — to correct an inflated RoI estimate for Bazaar.com's branded-keyword ad campaigns.
+## 📖 Background
+
+Bazaar.com, a large U.S. online retailer, runs sponsored search ads on Google and Bing for branded keywords (e.g., "Bazaar shoes"). An analyst on the marketing team calculated the RoI on these campaigns at 320% — a figure used to justify continued ad spend. This project questions that number and re-estimates it using causal inference, leveraging an unplanned outage as a natural experiment.
 
 ## 📁 Project Structure
-- `Assignment3.Rmd` — R Markdown source (full analysis + code)
-- `Assignment3.pdf` — Compiled report
+- `Assignment3_YungHsuanHsieh.pdf` — Full report (analysis, code, and interpretation)
 
-## 🔍 Overview
+## 🔍 The Problem
 
-**Business problem:** Bazaar.com's analyst (Bob) calculated sponsored search RoI at 320%, assuming every sponsored click was ad-driven. But for branded keywords, users could have reached the same result for free via the organic link — so naive RoI double-counts clicks that weren't actually incremental.
+**Why the naive RoI is wrong:** The original 320% calculation assumes every sponsored click is ad-driven — i.e., that the user would never have visited Bazaar.com without seeing the ad. But for *branded* keyword searches, both the sponsored ad and the organic listing for Bazaar.com typically appear on the same results page. Many users would simply click the free organic link instead. Treating all sponsored clicks as incremental double-counts these users and inflates RoI.
 
-**Natural experiment:** A technical glitch suspended Google's sponsored ads for weeks 10–12, while Bing, Yahoo, and Ask ran uninterrupted — creating a clean treatment/control setup for Difference-in-Differences.
+**The opportunity:** A technical glitch unrelated to strategy accidentally suspended Google's sponsored ads for weeks 10–12, while Bing, Yahoo, and Ask continued running normally. This outage functions as a natural experiment — Google becomes the treated group, and the other three platforms serve as controls, unaffected by the shock.
 
-### Method
-- **Design:** DiD with Google as treated, Bing/Yahoo/Ask as controls (platform-week panel, 4 platforms × 12 weeks)
-- **Identification checks:** Parallel pre-trends (visually confirmed), exogeneity of the glitch, no anticipation, no cross-platform spillover (SUTVA)
-- **Models:** DiD regressions on sponsored clicks, organic clicks (substitution), and total traffic (sanity check)
+## 🧪 Method
 
-### Key Findings
-- **First Difference (naive pre/post):** Understates the loss — misses that competitor platforms were growing over the same period
-- **DiD estimate:** Sponsored ads drove **12,204 incremental clicks/week**; ~2,293 of "lost" sponsored clicks shifted to organic (substitution), leaving a net loss of 9,911 clicks/week — confirmed via total-traffic sanity check
-- **Incremental share:** Only ~81.2% of sponsored clicks are truly ad-caused (not 100%, as Bob assumed)
-- **Corrected RoI: 241%** (vs. Bob's inflated 320%) — still strongly profitable, but a materially different number for budget decisions
+**Data structure:** Platform-week panel — 4 platforms (Google, Bing, Yahoo, Ask) × 12 weeks = 48 observations, tracking average sponsored clicks and average organic clicks per platform per week.
+
+**Design:** Difference-in-Differences (DiD), comparing the change in Google's sponsored clicks before vs. after the outage, relative to the change seen on the unaffected control platforms over the same period.
+
+**Identification assumptions checked:**
+- *Parallel trends* — pre-outage, all four platforms track closely together (confirmed visually)
+- *Exogeneity* — the glitch was a system failure, not a deliberate strategic decision, so it's uncorrelated with underlying demand shifts
+- *No anticipation* — the outage was sudden and unannounced, ruling out pre-emptive behavior changes
+- *SUTVA / no spillovers* — branded-keyword searchers rarely switch search engines, so Bing/Yahoo/Ask traffic is unlikely to be contaminated by Google's outage
+
+**Models estimated:**
+1. DiD on sponsored clicks — the main causal effect of the ad
+2. DiD on organic clicks — captures how much traffic substituted to the free listing
+3. DiD on total traffic — a sanity check that the first two results are internally consistent
+
+## 📊 Key Findings
+
+| Step | Estimate | Why it matters |
+|---|---|---|
+| Naive pre/post (First Difference) | Sponsored clicks fell ~6,123/week | Ignores that competitor platforms were *also* growing over this period — understates the true impact |
+| DiD (Sponsored clicks) | **−12,204 clicks/week** | The causal effect, once the common growth trend is netted out |
+| DiD (Organic clicks) | +2,293 clicks/week | Substitution: some "lost" sponsored clicks simply moved to the organic listing |
+| Net incremental clicks | 12,204 − 2,293 = **9,911/week** | Confirmed independently via the total-traffic DiD |
+| Incremental share | **81.2%** | Only this share of sponsored clicks are truly caused by the ad — not the 100% Bob assumed |
+| **Corrected RoI** | **241%** | vs. Bob's inflated 320% — still strongly profitable, but a meaningfully different number for budgeting decisions |
 
 ## 💡 Recommendations
-1. Keep sponsored search, but replace the 320% RoI figure with the DiD-corrected 241%
-2. Consider lowering bids on pure-brand keywords, where substitution is highest
-3. Re-validate on non-branded keywords before cutting spend — substitution effect is likely weaker there
-4. Adopt DiD as the standard framework for evaluating future marketing interventions
+
+1. **Retire the 320% figure** — replace it with the DiD-corrected 241% for all future budget and bidding decisions.
+2. **Consider lowering bids on pure-brand keywords** — about 19% of sponsored clicks are substitution clicks that would have converted for free via organic search.
+3. **Re-validate before cutting non-branded spend** — the substitution effect here is specific to branded queries; on non-branded terms, users are more likely to click a competitor absent a Bazaar ad, so incremental value is likely higher there.
+4. **Adopt DiD as the standard evaluation framework** — naive pre/post comparisons systematically overstate RoI by ignoring time trends and substitution effects.
+
+## ⚠️ Limitations
+The post-period window is short (3 weeks), and findings apply specifically to branded keywords. Non-branded keyword RoI likely differs, since organic substitution should be weaker when users aren't searching for Bazaar by name.
 
 ## 🛠️ Tools
-`R` · `dplyr` · `ggplot2` · `lm` (DiD regression)
+`R` · `dplyr` · `ggplot2` · `lm()` (DiD regression)
 
 ## 📌 Notes
-Data file (`did_sponsored_ads.csv`) not included due to coursework licensing.
+Only the compiled PDF report is included here; R Markdown source and data (`did_sponsored_ads.csv`) are not included due to coursework licensing.
